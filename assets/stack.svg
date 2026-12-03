@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="190" viewBox="0 0 360 190" fill="none">
+<defs>
+ <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".72" fill="#a79a85" opacity=".55"/></pattern>
+ <radialGradient id="fade"><stop offset=".35" stop-color="white"/><stop offset="1" stop-color="black"/></radialGradient>
+ <mask id="m"><ellipse cx="181" cy="96" rx="175" ry="100" fill="url(#fade)"/></mask>
+ <linearGradient id="face" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fff"/><stop offset="1" stop-color="#ffe7d8"/></linearGradient>
+ <filter id="shadow" x="-45%" width="190%" y="-80%" height="270%"><feGaussianBlur stdDeviation="5"/></filter>
+ <g id="paper" stroke="#35332b" stroke-linejoin="round" stroke-width="1.55"><path fill="#c7c3b8" d="m75 80 95 47 92-48v5l-92 48-95-47z"/><path fill="#fffaf0" d="m75 80 92-47 95 46-92 48z"/><path stroke="#817c6d" d="m170 127 .1 5"/></g>
+</defs>
+<rect width="360" height="190" fill="url(#dots)" mask="url(#m)"/>
+<g stroke="#928778" stroke-linecap="round" stroke-dasharray="3 5" opacity=".75"><path d="m102 94-34-17H43m185 55 24 14h40m-61-95 22-13h29"/></g>
+<g stroke="#938a7c" stroke-width=".9"><path d="M53 37h10m-5-5v10m242 60h10m-5-5v10m-194 43h9m-4.5-4.5v9"/></g>
+<ellipse cx="173" cy="151" rx="69" ry="12" fill="#625340" opacity=".15" filter="url(#shadow)"/>
+<use href="#paper" transform="translate(3 24)"/><use href="#paper" transform="translate(0 19)"/><use href="#paper" transform="translate(2 14)"/><use href="#paper" transform="translate(-1 9)"/>
+<g stroke="#302f28" stroke-width="1.65" stroke-linejoin="round">
+<path d="m72 79 95-48 98 46-95 51z" fill="#fc733c"/><path d="m72 79 98 49v10L72 89z" fill="#ff6427"/><path d="m170 128 95-51v10l-95 51z" fill="#bb441e"/>
+<path d="m81 69 90-46 92 45-90 48z" fill="url(#face)"/><path d="m81 69 92 47v5L81 74z" fill="#d9cfc0"/><path d="m173 116 90-48v5l-90 48z" fill="#ede2d5"/>
+<path d="m76 61 91-47 96 47-90 48z" fill="#ffe9da"/><path d="m76 61 97 48v5L76 66z" fill="#e1caba"/><path d="m173 109 90-48v5l-90 48z" fill="#efe1d4"/>
+</g>
+<path d="m88 61 79-40 82 40-77 41z" stroke="#de9b7a" stroke-width="1" stroke-dasharray="3 3"/>
+<g fill="#f26631" stroke="#803e29" stroke-width=".7" stroke-linejoin="round"><path d="m137 47 11-5 17 9 9-5 1 17-31-1 10-5z"/><path d="m206 75-11 6-17-9-10 5-1-17 32 1-10 5z"/></g>
+<g font-family="monospace" font-weight="700" font-size="9.5" letter-spacing="1" text-anchor="middle" fill="#514d43">
+ <rect x="8" y="66" width="38" height="19" rx="3" fill="#fbfaf5" stroke="#cbc5b8"/><text x="27.5" y="79">PDF</text>
+ <rect x="279" y="28" width="39" height="19" rx="3" fill="#fbfaf5" stroke="#cbc5b8"/><text x="299" y="41">JPG</text>
+ <rect x="290" y="138" width="38" height="19" rx="3" fill="#fff0e6" stroke="#eeb295"/><text x="310" y="151" fill="#994223">ZIP</text>
+</g></svg>
