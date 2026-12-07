@@ -258,6 +258,7 @@ async function zipToTarget(entries, firstLevel, originalBytes) {
   return {blob,name:'Kempis-arsip.zip',note:'Arsip ZIP',reason:'ZIP mempertahankan isi file.'};
 }
 async function compressFile(file,profile) {
+  if(!file.size)throw new FormatError('File kosong (0 byte). Pilih file yang memiliki isi.');
   const bytes=new Uint8Array(await file.slice(0,1024).arrayBuffer());
   const head=String.fromCharCode(...bytes);
   const kind=head.startsWith('BM') && bytes[14]>=12 ? 'bmp' : bytes[0]===255 && bytes[1]===216 && bytes[2]===255 ? 'jpg' : head.startsWith('\x89PNG\r\n\x1a\n') ? 'png' : head.startsWith('RIFF') && head.slice(8,12)==='WEBP' ? 'webp' : '';
@@ -267,17 +268,39 @@ async function compressFile(file,profile) {
     if(!globalThis.KempisOffice)importScripts('vendor/office-codecs.js','office-worker.js?v=5');
     return KempisOffice.compress(file,officeExt,profile,limit);
   }
-  if(head.includes('%PDF-')) {
-    const blob=await optimizePDF(file,profile,limit);
-    return {blob,name:stem+'-kempis.pdf',reason:'Coba format Arsip ZIP jika penerima menerima ZIP.'};
+  const ext=file.name.split('.').pop().toLowerCase();
+  const pdfNamed=ext==='pdf' || file.type==='application/pdf';
+  const pdfHeader=/%PDF-[0-9]\.[0-9](?:[\x00-\x20%]|$)/;
+  // An explicitly named PDF may have a short preamble. A mention in a text
+  // document is ordinary content and must survive the lossless ZIP path.
+  const headerAt=head.search(pdfHeader);
+  const textFile=/^(txt|csv|tsv|json|md|log|xml|yaml|yml|html|css|js)$/.test(ext);
+  if(pdfNamed && headerAt<0)throw new FormatError('File berlabel PDF tetapi header PDF tidak ditemukan. Periksa ekstensi atau ekspor ulang.');
+  if(headerAt>=0 && (pdfNamed || (!textFile && head.slice(0,headerAt).trim()===''))) {
+    try {
+      const blob=await optimizePDF(file,profile,limit);
+      return {blob,name:stem+'-kempis.pdf',reason:'Coba format Arsip ZIP jika penerima menerima ZIP.'};
+    } catch(error) {
+      if(error instanceof FormatError || error instanceof TargetMiss || /encrypt|password/i.test(String(error.message)))throw error;
+      throw new FormatError('Isi PDF tidak bisa dibaca. Periksa file asli atau ekspor ulang sebagai PDF.');
+    }
   }
   if(kind) {
     if((kind==='png'||kind==='webp') && animated(new Uint8Array(await file.arrayBuffer()),kind))throw new TargetMiss(limit,file.size,'Animasi dipertahankan. Coba format Arsip ZIP.');
-    const blob=await bestImage(file,kind,profile,limit);
+    let blob;
+    try {
+      blob=await bestImage(file,kind,profile,limit);
+    } catch(error) {
+      if(error.name==='InvalidStateError' || error.name==='EncodingError'){
+        throw new FormatError('Data gambar tidak bisa dibaca. Buka file asli atau ekspor ulang gambarnya.');
+      }
+      throw error;
+    }
     const ext={'image/jpeg':'jpg','image/webp':'webp','image/png':'png'}[blob.type];
     if(!ext)throw Error('Format hasil gambar tidak didukung browser.');
     return {blob,name:stem+'-kempis.'+ext,note:'Resolusi asli dipertahankan · '+ext.toUpperCase()};
   }
+  if(/^(jpe?g|png|webp|bmp)$/.test(ext))throw new FormatError('Isi file tidak sesuai dengan format gambar yang dipilih. Periksa ekstensi atau ekspor ulang.');
   const output=await zipToTarget([{blob:file,name:file.name,modified:file.lastModified}],profile.level,file.size);
   output.name=file.name+'.zip';
   return output;

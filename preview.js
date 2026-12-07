@@ -36,7 +36,7 @@ const openResultPreview=(()=>{
     const b=el('button','preview-entry',label);b.onclick=onClick;parent.append(b);return b;
   }
   function openArchiveReader(c){
-    const worker=new Worker('preview-archive.js?v=5'), waiting=new Map();let serial=0;
+    const worker=new Worker('preview-archive.js?v=8'), waiting=new Map();let serial=0;
     function stop(){
       worker.terminate();
       for(const p of waiting.values())p.reject(Error('Pembaca arsip ditutup.'));

@@ -1,5 +1,5 @@
 'use strict';
-importScripts('codec-worker.js?v=7','vendor/office-codecs.js','office-worker.js?v=5');
+importScripts('codec-worker.js?v=8','vendor/office-codecs.js','office-worker.js?v=5');
 let entries;
 self.onmessage=async({data})=>{
   const {id,blob,name}=data;

@@ -34,15 +34,16 @@ function resetArchive(){release(archive);archive=null;for(const item of queue){i
 function resetItem(item){release(item.output);item.output=null;item.state='ready';item.error='';}
 function say(msg){notice.textContent=msg;}
 function markChanged(){resetBundle();resetArchive();queue.forEach(resetItem);say('');render();}
+class SizeTargetError extends Error {}
 function job(action,data){
   return new Promise((resolve,reject)=>{
     try {
       if(!worker){
-        worker=new Worker('codec-worker.js?v=7');
+        worker=new Worker('codec-worker.js?v=8');
         worker.onmessage=({data})=>{if(!pending||pending.id!==data.id)return;const next=pending;pending=null;if(data.miss){
           const {attempted,limit,note}=data.miss;
           const format=n=>n.toLocaleString('id-ID')+' byte';
-          next.reject(Error('Target belum tercapai. Hasil '+format(attempted)+', batas '+format(limit)+'. '+(note||'')));
+          next.reject(new SizeTargetError('Target belum tercapai. Hasil '+format(attempted)+', batas '+format(limit)+'. '+(note||'')));
         }else if(data.error)next.reject(Error(data.error));else next.resolve(data.result);};
         worker.onerror=()=>{const current=pending;pending=null;worker.terminate();worker=null;if(current)current.reject(Error('Mesin kompresi terhenti. Coba file yang lebih kecil atau muat ulang halaman.'));};
       }
@@ -68,7 +69,7 @@ function rowFor(item) {
     view.onclick=()=>openResultPreview(item.output,item.file);
     actions.append(view,link);node.append(text,actions);
   } else {
-    const state={ready:'Siap dikompres',working:'Sedang memproses…',archived:'Tersimpan dalam ZIP',error:item.error};
+    const state={ready:'Siap dikompres',working:'Sedang memproses…',archived:'Tersimpan dalam ZIP',limited:item.error,error:item.error};
     info.textContent+=' · '+state[item.state];if(item.state==='error')info.classList.add('problem');text.append(info);node.append(text);
   }
   const remove=el('button','iconbtn');remove.append(icon('x'));remove.disabled=busy;remove.title='Hapus '+file.name;remove.setAttribute('aria-label',remove.title);
@@ -148,12 +149,20 @@ async function run(){
       for(const i of waiting){
         i.state='working';render();
         try{i.output=storeResult(await job('file',{file:i.file}));i.state='done';}
-        catch(e){i.error=e.message;i.state='error';}
+        catch(e){i.error=e.message;i.state=e instanceof SizeTargetError?'limited':'error';}
       }
       await prepareBundle();
     }
     const failed=queue.filter(i=>i.state==='error').length;
-    say(failed?failed+' file gagal diproses. Lihat keterangannya di antrean.':'Kompresi selesai. Lihat hasilnya atau unduh langsung.');
+    const limited=queue.filter(i=>i.state==='limited').length;
+    if(failed || limited){
+      const results=[];
+      const ready=queue.filter(i=>i.output).length;
+      if(ready)results.push(ready+' file siap diunduh');
+      if(limited)results.push(limited+' file belum memenuhi target ukuran');
+      if(failed)results.push(failed+' file tidak dapat diproses');
+      say(results.join(' · ')+'. Lihat rincian di antrean.');
+    }else say('Kompresi selesai. Lihat hasilnya atau unduh langsung.');
   }catch(e){for(const i of queue)if(i.state==='working')i.state='ready';say(e.message);}
   finally{busy=false;render();}
 }
