@@ -50,6 +50,9 @@ if TARGET in {'iPhone','iPad'}:
     call('xcrun','simctl','bootstatus',udid,'-b')
     call('xcrun','simctl','openurl',udid,URL)
 elif TARGET == 'Android':
+    URL += '?nativeSave=1'
+    call('adb','shell','input','keyevent','KEYCODE_WAKEUP')
+    call('adb','shell','wm','dismiss-keyguard')
     print(call('adb','shell','getprop','ro.build.version.release'),flush=True)
     if not call('adb','shell','pm','path','com.android.chrome').startswith('package:'):
         raise RuntimeError('Google Chrome absent on this image')
@@ -86,3 +89,36 @@ if not received.wait(150):
     raise RuntimeError(TARGET+' did not return an E2E result')
 print(json.dumps(report,ensure_ascii=False),flush=True)
 if not report.get('ok'): sys.exit(1)
+
+if TARGET == 'Android':
+    import hashlib
+    goal = next(f for f in report['files'] if f.get('sha256'))
+    dst = '/sdcard/Download/' + goal['file']
+    labels = []
+    for attempt in range(36):
+        paths = call('adb', 'shell', 'ls', '/sdcard/Download')
+        if goal['file'] in paths.splitlines():
+            raw = subprocess.check_output(['adb','exec-out','cat',dst])
+            if hashlib.sha256(raw).hexdigest() == goal['sha256']:
+                print('VERIFIED ANDROID DOWNLOAD',goal['file'],len(raw),flush=True)
+                break
+        try:
+            call('adb','shell','uiautomator','dump','/sdcard/kempis-window.xml')
+            tree = ET.fromstring(call('adb','shell','cat','/sdcard/kempis-window.xml'))
+        except (subprocess.CalledProcessError,ET.ParseError):
+            time.sleep(1)
+            continue
+        labels = []
+        for node in tree.iter('node'):
+            label = (node.get('text','') or node.get('content-desc','')).strip().lower()
+            if label: labels.append(label[:100])
+            if label.startswith('unduh ') or label in {'download','download again','save','allow','continue','use without an account','no thanks','accept & continue','continue without an account','got it','skip','continue as a guest','use without account'}:
+                bounds = list(map(int,re.findall(r'\d+',node.get('bounds',''))))
+                if len(bounds)==4 and bounds[2]>bounds[0] and bounds[3]>bounds[1]:
+                    x1,y1,x2,y2=bounds
+                    call('adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2))
+                    break
+        print('UI',labels[-18:],flush=True)
+        time.sleep(1)
+    else:
+        raise AssertionError('Download not found or did not match the preview bytes. Last screen: '+str(labels[-35:]))

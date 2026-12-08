@@ -45,6 +45,10 @@ async function test() {
     if (!(data.length > 0 && data.length <= Math.min(5000000,Math.floor(original / 5)))) throw Error('Ukuran hasil ' + file);
     if (file.endsWith('.zip') ? data[0] !== 80 || data[1] !== 75 : String.fromCharCode(...data.slice(0,4)) !== '%PDF') throw Error('Format hasil ' + file);
     detail.push({file,original,bytes:data.length});
+    if (isPdf && new URLSearchParams(location.search).has('nativeSave')) {
+      detail[detail.length - 1].sha256 = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)), b => b.toString(16).padStart(2,'0')).join('');
+      continue;
+    }
     const closed = new Promise(resolve => el('preview').addEventListener('close', resolve, {once:true}));
     el('preview-close').click();
     await closed;

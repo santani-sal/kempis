@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   apple:
-    if: "!contains(github.event.head_commit.message, '[linux-only]')"
+    if: "!contains(github.event.head_commit.message, '[linux-only]') && !contains(github.event.head_commit.message, '[android-only]')"
     name: Apple / ${{ matrix.target }}
     runs-on: macos-15
     timeout-minutes: 20
@@ -43,7 +43,7 @@ jobs:
           disable-animations: true
           script: python3 qa/compat/runner.py Android
   windows:
-    if: "!contains(github.event.head_commit.message, '[linux-only]')"
+    if: "!contains(github.event.head_commit.message, '[linux-only]') && !contains(github.event.head_commit.message, '[android-only]')"
     name: Windows / ${{ matrix.target }}
     runs-on: windows-latest
     timeout-minutes: 10
@@ -56,6 +56,7 @@ jobs:
         with: {persist-credentials: false}
       - run: python qa/compat/runner.py "${{ matrix.target }}"
   linux:
+    if: "!contains(github.event.head_commit.message, '[android-only]')"
     name: Linux / ${{ matrix.target }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
