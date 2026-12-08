@@ -85,5 +85,5 @@ jobs:
             curl -fsSL https://brave-browser-apt-release.s3.brave.com/brave-browser.sources | sudo tee /etc/apt/sources.list.d/brave-browser-release.sources >/dev/null
           fi
           sudo apt-get update -qq
-          sudo apt-get install -y /tmp/kempis-browser.deb
+          sudo apt-get install -y gsettings-desktop-schemas /tmp/kempis-browser.deb
       - run: python3 qa/compat/runner.py "${{ matrix.target }}"
