@@ -1,6 +1,6 @@
 'use strict';
-const frame = document.querySelector('iframe');
-const status = document.querySelector('#status');
+const frame = document.querySelector('iframe') || {contentDocument:document};
+const status = document.querySelector('#status') || document.createElement('output');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function until(description, test) {
   const deadline = Date.now() + 45000;
@@ -46,6 +46,7 @@ async function test() {
     if (file.endsWith('.zip') ? data[0] !== 80 || data[1] !== 75 : String.fromCharCode(...data.slice(0,4)) !== '%PDF') throw Error('Format hasil ' + file);
     detail.push({file,original,bytes:data.length});
     if (isPdf && new URLSearchParams(location.search).has('nativeSave')) {
+      link.scrollIntoView({block:'center'});
       detail[detail.length - 1].sha256 = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)), b => b.toString(16).padStart(2,'0')).join('');
       continue;
     }

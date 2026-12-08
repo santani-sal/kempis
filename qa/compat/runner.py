@@ -19,6 +19,17 @@ report = {}
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.mjs': 'text/javascript'}
+    def do_GET(self):
+        if self.path == '/?nativeSave=1':
+            html=(ROOT/'index.html').read_text().replace('</body>', '<script defer src="/qa/compat/test.js"></script></body>')
+            raw=html.encode()
+            self.send_response(200)
+            self.send_header('Content-Type','text/html; charset=utf-8')
+            self.send_header('Content-Length',str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
+        super().do_GET()
     def do_POST(self):
         if self.path != '/qa-result':
             return self.send_error(404)
@@ -50,7 +61,7 @@ if TARGET in {'iPhone','iPad'}:
     call('xcrun','simctl','bootstatus',udid,'-b')
     call('xcrun','simctl','openurl',udid,URL)
 elif TARGET == 'Android':
-    URL += '?nativeSave=1'
+    URL = 'http://127.0.0.1:8765/?nativeSave=1'
     call('adb','shell','input','keyevent','KEYCODE_WAKEUP')
     call('adb','shell','wm','dismiss-keyguard')
     print(call('adb','shell','getprop','ro.build.version.release'),flush=True)
@@ -94,8 +105,10 @@ if TARGET == 'Android':
     import hashlib
     goal = next(f for f in report['files'] if f.get('sha256'))
     dst = '/sdcard/Download/' + goal['file']
+    call('adb','forward','tcp:9222','localabstract:chrome_devtools_remote')
+    subprocess.run(['node',str(ROOT/'qa/compat/android-touch.cjs')],check=True)
     labels = []
-    for attempt in range(36):
+    for attempt in range(18):
         paths = call('adb', 'shell', 'ls', '/sdcard/Download')
         if goal['file'] in paths.splitlines():
             raw = subprocess.check_output(['adb','exec-out','cat',dst])
@@ -112,7 +125,7 @@ if TARGET == 'Android':
         for node in tree.iter('node'):
             label = (node.get('text','') or node.get('content-desc','')).strip().lower()
             if label: labels.append(label[:100])
-            if label.startswith('unduh ') or label in {'download','download again','save','allow','continue','use without an account','no thanks','accept & continue','continue without an account','got it','skip','continue as a guest','use without account'}:
+            if label in {'download','download again','save','allow','continue','use without an account','no thanks','accept & continue','continue without an account','got it','skip','continue as a guest','use without account'}:
                 bounds = list(map(int,re.findall(r'\d+',node.get('bounds',''))))
                 if len(bounds)==4 and bounds[2]>bounds[0] and bounds[3]>bounds[1]:
                     x1,y1,x2,y2=bounds
