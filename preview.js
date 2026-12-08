@@ -71,8 +71,8 @@ const openResultPreview=(()=>{
   }
   async function pdfView(c){
     const base=new URL('vendor/pdfjs/',document.baseURI);
-    const pdfjs=await import('./vendor/pdfjs/pdf.min.mjs');check(c);
-    pdfjs.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',base).href;
+    const pdfjs=await import('./vendor/pdfjs/pdf.min.mjs?v=9');check(c);
+    pdfjs.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs?v=9',base).href;
     const config={data:new Uint8Array(await c.blob.arrayBuffer()),isEvalSupported:false,enableXfa:false,
       cMapUrl:new URL('cmaps/',base).href,cMapPacked:true,standardFontDataUrl:new URL('standard_fonts/',base).href,
       wasmUrl:new URL('wasm/',base).href,iccUrl:new URL('iccs/',base).href};

@@ -1,0 +1,80 @@
+name: Kempis browser compatibility
+on:
+  push:
+    branches: ['qa/mobile-browser-20261208']
+permissions:
+  contents: read
+concurrency:
+  group: kempis-mobile-qa
+  cancel-in-progress: true
+jobs:
+  apple:
+    name: Apple / ${{ matrix.target }}
+    runs-on: macos-15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [iPhone, iPad, Safari]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - run: python3 qa/compat/runner.py "${{ matrix.target }}"
+  android:
+    name: Android 14 / Google Chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Allow the runner user to use the Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: python3 qa/compat/runner.py Android
+  windows:
+    name: Windows / ${{ matrix.target }}
+    runs-on: windows-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [Chrome, Edge, Firefox]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - run: python qa/compat/runner.py "${{ matrix.target }}"
+  linux:
+    name: Linux / ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: Brave
+            deb: https://brave-browser-apt-release.s3.brave.com/pool/main/b/brave-browser/brave-browser_1.100.62_amd64.deb
+            sha: e27933119cbdea1effe55b03177bb83909a414a9776144bd2dd4a2e8ca137155
+          - target: Opera
+            deb: https://deb.opera.com/opera-stable/pool/non-free/o/opera-stable/opera-stable_142.0.6098.9_amd64.deb
+            sha: 9f55dddd9b4122e22a1dbc59075a8e61204ead062e022a15795d7268022f4759
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Install browser from the vendor
+        env:
+          DEB_URL: ${{ matrix.deb }}
+          DEB_SHA: ${{ matrix.sha }}
+        run: |
+          curl --fail --location --retry 2 "$DEB_URL" --output /tmp/kempis-browser.deb
+          echo "$DEB_SHA  /tmp/kempis-browser.deb" | sha256sum --check -
+          sudo apt-get install -y /tmp/kempis-browser.deb
+      - run: python3 qa/compat/runner.py "${{ matrix.target }}"
